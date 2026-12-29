@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>whisky flats</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='11' fill='none' stroke='%23a83c17' stroke-width='6'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="home" hidden>
+  <canvas id="ring" aria-hidden="true"></canvas>
+  <div id="centre">
+    <h1>whisky flats</h1>
+    <button id="walk" class="btn">Play the whole take</button>
+    <p id="walktime" class="num"></p>
+  </div>
+  <nav id="places" aria-label="Places"></nav>
+  <p id="note">Five people and a Neumann binaural head. Left ear is outside the ring, right ear inside. Wear headphones.</p>
+</main>
+
+<main id="place" hidden>
+  <header>
+    <a href="#/" class="back">All places</a>
+    <h2 id="pname"></h2>
+    <span id="ptime" class="num"></span>
+    <nav aria-label="Neighbouring places"><a id="prev"></a><a id="next"></a></nav>
+  </header>
+  <div id="stage">
+    <canvas id="map" tabindex="0" role="application" aria-label="Sample map. Left and right arrows step through samples in time order, Enter opens one."></canvas>
+    <p id="status" role="status"></p>
+    <p id="tip" class="num" hidden></p>
+  </div>
+  <section id="dock">
+    <div id="mapdock">
+      <canvas id="strip" aria-hidden="true"></canvas>
+      <div class="controls">
+        <label class="slider"><span>Density</span><input id="density" type="range" min="0" max="100" step="1"><output id="densityOut" class="num"></output></label>
+        <label class="slider"><span>Shortest sample</span><input id="minlen" type="range" min="0" step="1"><output id="minlenOut" class="num"></output></label>
+        <label class="check"><input id="even" type="checkbox" checked><span>Even out volume</span></label>
+        <p id="count" class="num"></p>
+      </div>
+    </div>
+    <div id="editor" hidden>
+      <div id="wavebox">
+        <canvas id="wave" aria-hidden="true"></canvas>
+        <div id="hs" class="handle" role="slider" tabindex="0" aria-label="Start"></div>
+        <div id="he" class="handle end" role="slider" tabindex="0" aria-label="End"></div>
+      </div>
+      <div class="controls">
+        <button id="toggle" class="btn">Stop</button>
+        <p id="trim" class="num"></p>
+        <div class="step" role="group" aria-label="Transpose in semitones"><span>Transpose</span>
+          <button id="down" class="btn sq" aria-label="Down one semitone">&minus;</button><output id="semi" class="num"></output><button id="up" class="btn sq" aria-label="Up one semitone">+</button></div>
+        <button id="reset" class="btn plain">Reset</button>
+        <span class="gap"></span>
+        <button id="dl" class="btn main">Download WAV</button>
+        <button id="close" class="btn plain">Close</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
