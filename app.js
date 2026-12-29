@@ -20,12 +20,10 @@ function fit(cv) {                    // size a canvas to its box, return a ctx 
 /* ---------- sound ---------- */
 let ac, voice = null;
 function audio() { return ac || (ac = new AudioContext({ sampleRate: SR, latencyHint: 'interactive' })); }
-function wake() { if (ac && ac.state === 'suspended') ac.resume().then(soundHint); }
-addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
-function soundHint() {
-  const s = $('status'); if (!view || !view.buf) return;
-  const off = ac && ac.state === 'suspended'; s.className = off ? 'low' : ''; s.textContent = off ? 'Click anywhere to turn the sound on' : '';
-}
+// Browsers keep a page silent until its first click or key press. Any one counts, so the
+// click that opens a place also turns the sound on, and hovering plays from then on.
+function wake() { if (audio().state !== 'running') ac.resume().then(kick, () => { }); }
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(e, wake, true);
 // copy [a,b) of the place with 2 ms fades, so loops and files never click
 function cut(P, a, b) {
   const n = b - a, f = Math.min(96, n >> 2), out = [];
@@ -44,10 +42,11 @@ function level(P, a, b) {             // preview gain only; downloads keep the r
 }
 function stop() {
   if (!voice) return; const v = voice, t = ac.currentTime; voice = null;
+  if (ac.state !== 'running') { v.src.disconnect(); return; }   // still silent: don't let it queue up
   v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.vol, t); v.g.gain.linearRampToValueAtTime(0, t + .015); v.src.stop(t + .02);
 }
 function play(P, a, b, semi, key) {
-  stop(); audio(); const [l, r] = cut(P, a, b), bf = ac.createBuffer(2, l.length, SR);
+  stop(); wake(); const [l, r] = cut(P, a, b), bf = ac.createBuffer(2, l.length, SR);
   bf.copyToChannel(l, 0); bf.copyToChannel(r, 1);
   const src = ac.createBufferSource(), g = ac.createGain(), rate = 2 ** (semi / 12), t = ac.currentTime, vol = level(P, a, b);
   src.buffer = bf; src.loop = true; src.playbackRate.value = rate;
@@ -221,7 +220,7 @@ function drawMap(P) {
   if (foc) {
     one(foc); const z = foc.r * foc.big;
     if (voice) { const t = progress() * TAU - Math.PI / 2; g.beginPath(); g.moveTo(foc.x, foc.y); g.lineTo(foc.x + Math.cos(t) * z * 1.3, foc.y + Math.sin(t) * z * 1.3); g.strokeStyle = INK; g.lineWidth = 2.5; g.lineCap = 'round'; g.stroke(); }
-    const tip = $('tip'); tip.hidden = !!P.open; tip.textContent = `${clockMs(P.meta.start + foc.a / SR)}, ${secs((foc.b - foc.a) / SR)}`;
+    const tip = $('tip'); tip.hidden = !!P.open; tip.textContent = ac.state === 'running' ? `${clockMs(P.meta.start + foc.a / SR)}, ${secs((foc.b - foc.a) / SR)}` : 'Your browser is muting this page until you click';
     const tw = tip.offsetWidth; tip.style.left = clamp(foc.x - tw / 2, 4, W - tw - 4) + 'px'; tip.style.top = (foc.y + z * 1.3 + 34 > H ? foc.y - z * 1.3 - 32 : foc.y + z * 1.3 + 6) + 'px';
   } else $('tip').hidden = true;
   return busy || !!voice;
@@ -336,7 +335,7 @@ async function route() {
   fit($('map')); fit($('strip')); $('tip').hidden = true; $('count').textContent = ''; st.className = ''; st.textContent = 'Loading';
   try {
     const P = await loadPlace(slug, t => { if (me === visit) st.textContent = t; }); if (me !== visit) return;
-    st.textContent = ''; view = P; P.items = P.prev = P.hover = P.open = null; recut(P); soundHint();
+    st.textContent = ''; view = P; P.items = P.prev = P.hover = P.open = null; recut(P);
   } catch (e) { console.error(e); if (me === visit) st.textContent = `This place didn't load (${e.message}). Reload the page to try again.`; }
 }
 let rz;
