@@ -83,15 +83,15 @@ function wav24(ch) {
 function renderEdit(P, e) { let ch = cut(P, e.a, e.b); if (e.semi) ch = ch.map(c => resample(c, 2 ** (e.semi / 12))); return wav24(ch); }
 
 /* ---------- front page: the take as a ring around the head ---------- */
-const home = { hover: -1, geo: null }, walk = new Audio(); walk.preload = 'none'; walk.src = 'audio/full.m4a';
+const home = { hover: -1, geo: null };
 const ang = t => t / INDEX.total * TAU - Math.PI / 2;
 function drawHome() {
   const [g, w, h] = fit($('ring')), small = innerWidth <= 760, m = Math.min(w, h), R = m * (small ? .36 : .315), H = m * (small ? .1 : .085), cx = w / 2, cy = h / 2;
   home.geo = { cx, cy, R, H };
-  const N = INDEX.left.length, now = walk.currentTime, live = !walk.paused || now > 0;
+  const N = INDEX.left.length;
   INDEX.places.forEach((p, k) => {
     const a = Math.ceil(p.start / INDEX.total * N), b = Math.min(N, Math.floor((p.start + p.dur) / INDEX.total * N)), gap = .008;
-    const on = home.hover === k || (home.hover < 0 && live && now >= p.start && now < p.start + p.dur);
+    const on = home.hover === k;
     const A = ang(p.start) + gap, B = ang(p.start + p.dur) - gap, at = i => A + (B - A) * (i - a) / (b - a - 1);
     g.beginPath();
     for (let i = a; i < b; i++) { const r = R + 2 + INDEX.left[i] * H; g.lineTo(cx + Math.cos(at(i)) * r, cy + Math.sin(at(i)) * r); }
@@ -100,14 +100,12 @@ function drawHome() {
     g.beginPath(); g.arc(cx, cy, R, A, B); g.strokeStyle = GROUND; g.lineWidth = 1.5; g.stroke();
     $('places').children[k].classList.toggle('on', on);
   });
-  // the head from above: nose up, one ear each side, ears swell with their channel
-  const i = Math.min(N - 1, Math.floor(now / INDEX.total * N)), k = walk.paused ? .25 : 1, hr = R - H - m * .035;
+  // the head from above: nose up, one ear each side
+  const hr = R - H - m * .035;
   g.strokeStyle = SOFT; g.lineWidth = 1.5; g.beginPath();
   g.ellipse(cx, cy, hr * .84, hr * .96, 0, -Math.PI / 2 + .13, Math.PI * 1.5 - .13);
   g.lineTo(cx, cy - hr * 1.05); g.closePath(); g.stroke();
-  for (const [s, v] of [[-1, INDEX.left[i]], [1, INDEX.right[i]]]) { g.beginPath(); g.ellipse(cx + s * hr * .87, cy, hr * (.035 + .06 * v * k), hr * (.12 + .08 * v * k), 0, 0, TAU); g.fillStyle = walk.paused ? SOFT : RUST; g.fill(); }
-  if (live) { const t = ang(now); g.beginPath(); g.moveTo(cx + Math.cos(t) * (R - H - 4), cy + Math.sin(t) * (R - H - 4)); g.lineTo(cx + Math.cos(t) * (R + H + 6), cy + Math.sin(t) * (R + H + 6)); g.strokeStyle = INK; g.lineWidth = 2.5; g.stroke(); }
-  $('walktime').textContent = clock(now) + ' / ' + clock(INDEX.total); $('walk').textContent = walk.paused ? (now ? 'Keep playing' : 'Play the whole take') : 'Pause';
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(cx + s * hr * .87, cy, hr * .045, hr * .14, 0, 0, TAU); g.fillStyle = SOFT; g.fill(); }
   if (!small) [...$('places').children].forEach((el, k) => {
     const p = INDEX.places[k], t = ang(p.start + p.dur / 2), r = R + H + 22, x = Math.cos(t), y = Math.sin(t);
     el.style.left = cx + x * r + 'px'; el.style.top = cy + y * r + 'px'; el.style.transform = `translate(${x < 0 ? '-100%' : '0'},${-50 + y * 40}%)`; el.style.textAlign = x < 0 ? 'right' : 'left';
@@ -129,10 +127,7 @@ function homeEvents() {
   c.onpointermove = e => { const k = ringHit(e); c.style.cursor = k < 0 ? '' : 'pointer'; if (k !== home.hover) { home.hover = k; drawHome(); } };
   c.onpointerleave = () => { home.hover = -1; drawHome(); };
   c.onclick = e => { const k = ringHit(e); if (k >= 0) location.hash = '#/' + INDEX.places[k].slug; };
-  $('walk').onclick = () => walk.paused ? walk.play() : walk.pause();
-  walk.onplay = tick; walk.onpause = walk.onended = () => { if (view === 'home') drawHome(); };
 }
-function tick() { if (view !== 'home' || walk.paused) return; drawHome(); requestAnimationFrame(tick); }
 
 /* ---------- a place ---------- */
 const cache = new Map(), set = { density: 50, min: 2 };
@@ -329,7 +324,7 @@ async function route() {
   if (view && view.items) { closeSample(view); view.hover = null; } if (ac) stop();
   $('home').hidden = k >= 0; $('place').hidden = k < 0;
   if (k < 0) { view = 'home'; document.title = 'whisky flats'; home.hover = -1; drawHome(); return; }
-  walk.pause(); view = null; const p = INDEX.places[k], a = INDEX.places[k - 1], b = INDEX.places[k + 1], st = $('status');
+  view = null; const p = INDEX.places[k], a = INDEX.places[k - 1], b = INDEX.places[k + 1], st = $('status');
   document.title = `${p.name}, whisky flats`; $('pname').textContent = p.name; $('ptime').textContent = `${clock(p.start)} to ${clock(p.start + p.dur)}`;
   for (const [el, q, w] of [[$('prev'), a, 'Previous: '], [$('next'), b, 'Next: ']]) { el.hidden = !q; if (q) { el.href = '#/' + q.slug; el.textContent = w + q.name; } }
   fit($('map')); fit($('strip')); $('tip').hidden = true; $('count').textContent = ''; st.className = ''; st.textContent = 'Loading';
