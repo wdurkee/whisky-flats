@@ -2,6 +2,8 @@
 const $ = id => document.getElementById(id), SR = 48000, TAU = Math.PI * 2;
 const INK = '#1c2620', RUST = '#a83c17', SOFT = '#465248', GROUND = '#cbd1c3';
 const PIGMENT = ['#24489b', '#a83c17', '#1f6640', '#79306a', '#946200', '#0b6d78', '#c2416f', '#4d5148'];
+// each version of the take has its own page; <html data-take> keeps its saved edits and file names apart
+const TAKE = document.documentElement.dataset.take || '', NAME = 'whisky flats' + (TAKE && ', ' + TAKE), FILE = NAME.replace(/\W+/g, '-');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const clock = s => { s = Math.floor(s + 1e-6); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -131,8 +133,8 @@ function homeEvents() {
 
 /* ---------- a place ---------- */
 const cache = new Map(), set = { density: 50, min: 2 };
-let edits = {}; try { edits = JSON.parse(localStorage.getItem('whisky-flats-edits')) || {}; } catch { }
-const saveEdits = () => { try { localStorage.setItem('whisky-flats-edits', JSON.stringify(edits)); } catch { } };
+let edits = {}; try { edits = JSON.parse(localStorage.getItem(FILE + '-edits')) || {}; } catch { }
+const saveEdits = () => { try { localStorage.setItem(FILE + '-edits', JSON.stringify(edits)); } catch { } };
 const ekey = (P, s) => `${P.slug}:${s.a}-${s.b}`;
 const editOf = (P, s) => edits[ekey(P, s)] || { a: s.a, b: s.b, semi: 0 };
 
@@ -161,7 +163,7 @@ function slices(P) {
   const ord = P.orders[INDEX.minLens[set.min].toFixed(2).replace(/0$/, '')];   // keys look like 0.05, 0.2, 1.0
   const lo = Math.min(ord.length, Math.max(3, Math.round(P.n / SR / 12))), c = Math.round(lo * (ord.length / lo) ** (set.density / 100));
   const act = [-1, ...ord.slice(0, c).sort((a, b) => a - b), P.pos.length], at = i => i < 0 ? 0 : i >= P.pos.length ? P.n : P.pos[i];
-  return act.slice(1).map((v, i) => { const u = act[i], s = P.look.get(u + ',' + v); return { a: at(u), b: at(v), u: s[2], v: s[3], c: s[4] }; });
+  return act.slice(1).map((v, i) => { const u = act[i], s = P.look.get(u + ',' + v); return s && { a: at(u), b: at(v), u: s[2], v: s[3], c: s[4] }; }).filter(Boolean);   // silent stretches have no entry
 }
 function glyph(P, s) {                // the sample's own envelope wrapped round a circle, clockwise from the top
   const K = 30, e = []; let top = 1e-6;
@@ -285,7 +287,7 @@ function setTrim(P, which, v, final) {
 function semi(P, d) { const s = clamp(P.e.semi + d, -24, 24); if (s === P.e.semi) return; P.e.semi = s; retune(s); showEdit(P); }
 function download(P) {
   const e = P.e, t = P.meta.start + e.a / SR, n = v => String(v).padStart(2, '0');
-  const name = `whisky-flats_${P.slug}_${n(Math.floor(t / 60))}m${n((t % 60).toFixed(2))}s${e.semi ? `_${e.semi > 0 ? '+' : ''}${e.semi}st` : ''}.wav`;
+  const name = `${FILE}_${P.slug}_${n(Math.floor(t / 60))}m${n((t % 60).toFixed(2))}s${e.semi ? `_${e.semi > 0 ? '+' : ''}${e.semi}st` : ''}.wav`;
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([renderEdit(P, e)], { type: 'audio/wav' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
@@ -323,9 +325,9 @@ async function route() {
   const slug = location.hash.replace(/^#\/?/, ''), k = INDEX.places.findIndex(p => p.slug === slug), me = ++visit;
   if (view && view.items) { closeSample(view); view.hover = null; } if (ac) stop();
   $('home').hidden = k >= 0; $('place').hidden = k < 0;
-  if (k < 0) { view = 'home'; document.title = 'whisky flats'; home.hover = -1; drawHome(); return; }
+  if (k < 0) { view = 'home'; document.title = NAME; home.hover = -1; drawHome(); return; }
   view = null; const p = INDEX.places[k], a = INDEX.places[k - 1], b = INDEX.places[k + 1], st = $('status');
-  document.title = `${p.name}, whisky flats`; $('pname').textContent = p.name; $('ptime').textContent = `${clock(p.start)} to ${clock(p.start + p.dur)}`;
+  document.title = `${p.name}, ${NAME}`; $('pname').textContent = p.name; $('ptime').textContent = `${clock(p.start)} to ${clock(p.start + p.dur)}`;
   for (const [el, q, w] of [[$('prev'), a, 'Previous: '], [$('next'), b, 'Next: ']]) { el.hidden = !q; if (q) { el.href = '#/' + q.slug; el.textContent = w + q.name; } }
   fit($('map')); fit($('strip')); $('tip').hidden = true; $('count').textContent = ''; st.className = ''; st.textContent = 'Loading';
   try {

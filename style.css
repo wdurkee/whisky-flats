@@ -23,6 +23,7 @@ h1{font-size:clamp(26px,4.4vmin,46px);line-height:1;letter-spacing:-.02em;font-w
 #places a{position:absolute;text-decoration:none;font-size:clamp(17px,2.4vmin,23px);font-weight:600;line-height:1.1;padding:6px 0;max-width:270px}
 #places a small{display:block;font-size:14px;font-weight:500;color:var(--soft);margin-top:3px}
 #places a:hover,#places a.on{color:var(--rust)}
+#take{margin-top:6px;font-size:16px;color:var(--soft)}
 #note{position:absolute;left:24px;bottom:20px;max-width:250px;font-size:14px;color:var(--soft)}
 
 #place{height:100dvh;display:grid;grid-template:auto 1fr auto/minmax(0,1fr)}
